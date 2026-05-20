@@ -114,3 +114,29 @@ def test_extract_incremental_updates_flag(make_pdf_with_incremental):
     pdf_bytes = make_pdf_with_incremental(info={"/Author": "A"})
     meta = extract_pdf_metadata(pdf_bytes, "x.pdf")
     assert meta.has_incremental_updates is True
+
+
+def test_extract_falls_back_to_xmp_dates_when_info_dict_missing(make_pdf):
+    """Some tools (print-to-PDF, conversion workflows) populate XMP dates but
+    leave the Info dict empty. The extractor should surface those dates."""
+    pdf_bytes = make_pdf(
+        xmp={"xmp:CreateDate": "2024-03-15T12:00:00", "xmp:ModifyDate": "2024-04-01T08:30:00"},
+    )
+    meta = extract_pdf_metadata(pdf_bytes, "x.pdf")
+    assert meta.created_date == "2024-03-15T12:00:00"
+    assert meta.modified_date == "2024-04-01T08:30:00"
+
+
+def test_extract_strips_path_components_from_filename():
+    """Defensive: a filename containing path separators should be reduced to
+    its basename before being placed in the report."""
+    # Use the smallest valid PDF byte-skeleton: pikepdf-built blank.
+    import pikepdf
+    from io import BytesIO
+
+    pdf = pikepdf.Pdf.new()
+    pdf.add_blank_page(page_size=(612, 792))
+    buf = BytesIO()
+    pdf.save(buf)
+    meta = extract_pdf_metadata(buf.getvalue(), "../../etc/passwd.pdf")
+    assert meta.file_name == "passwd.pdf"

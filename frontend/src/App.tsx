@@ -58,9 +58,15 @@ export function App() {
   const showCompareResult = mode === "compare" && compareState.kind === "result";
   const showResult = showAnalyzeResult || showCompareResult;
 
+  function handleHome() {
+    setMode("analyze");
+    setAnalyzeState({ kind: "idle" });
+    setCompareState({ kind: "idle" });
+  }
+
   return (
     <div className="min-h-full flex flex-col">
-      <Header />
+      <Header onHome={handleHome} />
       <main className="flex-1">
         <div className="mx-auto max-w-3xl px-5 sm:px-8 py-10 sm:py-14">
           {!showResult && (

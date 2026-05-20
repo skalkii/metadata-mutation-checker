@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 
 interface Props {
   onSubmit: (a: File, b: File) => void;
@@ -34,6 +34,9 @@ function SingleSlot({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Upload ${label}`}
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);
@@ -41,7 +44,13 @@ function SingleSlot({
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
       onClick={() => ref.current?.click()}
-      className={`cursor-pointer rounded-2xl border-2 border-dashed bg-canvas-card transition-all px-5 py-10 sm:py-12 text-center ${
+      onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          ref.current?.click();
+        }
+      }}
+      className={`cursor-pointer rounded-2xl border-2 border-dashed bg-canvas-card transition-all px-5 py-10 sm:py-12 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-coral-400 ${
         dragging
           ? "border-coral-400 bg-coral-50/40"
           : "border-rule hover:border-coral-300"
@@ -67,6 +76,7 @@ function SingleSlot({
           </div>
           <button
             type="button"
+            aria-label={`Remove ${label}`}
             onClick={(e) => {
               e.stopPropagation();
               if (ref.current) ref.current.value = "";

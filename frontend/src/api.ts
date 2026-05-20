@@ -48,10 +48,18 @@ export async function downloadPdfReport(
 ): Promise<Blob> {
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch(`${API_BASE}/analyze.pdf?mode=${mode}`, {
-    method: "POST",
-    body: form,
-  });
+  const url = `${API_BASE}/analyze.pdf?${new URLSearchParams({ mode })}`;
+
+  let response: Response;
+  try {
+    response = await fetch(url, { method: "POST", body: form });
+  } catch {
+    throw new AnalyzeError(
+      "Could not reach the analyzer service. Check your network connection and try again.",
+      0,
+    );
+  }
+
   if (!response.ok) {
     const detail = await extractErrorDetail(response);
     throw new AnalyzeError(detail, response.status);

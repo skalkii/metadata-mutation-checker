@@ -4,10 +4,23 @@ returns a MetadataReport. No business logic lives here."""
 from __future__ import annotations
 
 import os
+import re
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+
+# Conservative filename sanitizer used in the Content-Disposition header. The
+# uploaded filename is attacker-controlled, so strip everything outside a safe
+# ASCII subset before interpolating it into an HTTP header value.
+_FILENAME_SAFE = re.compile(r"[^A-Za-z0-9._\-]+")
+
+
+def _safe_filename_base(filename: str | None, fallback: str = "report") -> str:
+    name = (filename or "").rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+    name = name.rsplit(".", 1)[0] if "." in name else name
+    cleaned = _FILENAME_SAFE.sub("_", name).strip("._-")
+    return cleaned or fallback
 
 from app.compare import CompareReport, diff_reports
 from app.extractor import extract_pdf_metadata
@@ -132,11 +145,11 @@ async def analyze_as_pdf(
     _validate_pdf_upload(data, filename, content_type)
     report = _analyze_bytes(data, filename)
     pdf_bytes = render_report_pdf(report, simple=(mode == "simple"))
-    base = (filename or "upload.pdf").rsplit(".", 1)[0]
+    safe_base = _safe_filename_base(filename, fallback="report")
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="{base}.report.pdf"',
+            "Content-Disposition": f'attachment; filename="{safe_base}.report.pdf"',
         },
     )

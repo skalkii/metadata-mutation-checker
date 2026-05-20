@@ -84,9 +84,53 @@ def _read_xmp(file_bytes: bytes) -> tuple[bool, Optional[dict[str, Any]]]:
         return False, None
 
 
+# Local names recognized as XMP create/modify timestamps. pikepdf surfaces
+# keys as ``{namespace-uri}localname``; other libraries use ``xmp:CreateDate``.
+_XMP_CREATED_LOCALS = {"createdate", "creationdate"}
+_XMP_MODIFIED_LOCALS = {"modifydate", "moddate", "metadatadate"}
+
+
+def _xmp_date_value(xmp: Optional[dict[str, Any]], locals_: set[str]) -> Optional[str]:
+    if not xmp:
+        return None
+    for key, value in xmp.items():
+        if not value:
+            continue
+        local = key.rsplit("}", 1)[-1].split(":")[-1].lower()
+        if local not in locals_:
+            continue
+        if isinstance(value, (list, tuple)) and value:
+            return str(value[0]).strip() or None
+        return str(value).strip() or None
+    return None
+
+
+def _parse_xmp_date(raw: Any) -> tuple[Optional[str], Optional[str]]:
+    """Parse an XMP-style ISO date (``2024-03-15T12:00:00+00:00``) into ISO.
+
+    Returns (iso, raw_string) using the same contract as ``parse_pdf_date``.
+    XMP dates are already very close to ISO 8601 — we normalize, but if the
+    string is unparseable we still preserve the raw form.
+    """
+    if raw is None:
+        return None, None
+    raw_str = str(raw).strip()
+    if not raw_str:
+        return None, None
+    candidate = raw_str.replace("Z", "+00:00")
+    try:
+        return datetime.fromisoformat(candidate).replace(tzinfo=None).isoformat(), raw_str
+    except (ValueError, TypeError):
+        return None, raw_str
+
+
 def extract_pdf_metadata(file_bytes: bytes, filename: str) -> ExtractedMetadata:
     """Extract everything the report needs from a PDF byte stream."""
 
+    # Strip any path components from the supplied filename — only the basename
+    # should ever surface in the report. Prevents directory-traversal-looking
+    # strings from appearing in the UI or the JSON download.
+    filename = (filename or "").rsplit("/", 1)[-1].rsplit("\\", 1)[-1] or "upload.pdf"
     file_size = len(file_bytes)
 
     reader = pypdf.PdfReader(io.BytesIO(file_bytes))
@@ -117,6 +161,16 @@ def extract_pdf_metadata(file_bytes: bytes, filename: str) -> ExtractedMetadata:
     modified_iso, modified_raw = parse_pdf_date(info.get("/ModDate"))
 
     has_xmp, xmp_dict = _read_xmp(file_bytes)
+
+    # If the Info dictionary did not supply parseable dates, fall back to the
+    # XMP equivalents. Common output from print-to-PDF and some conversion
+    # tools that populate XMP but leave the Info dict bare.
+    if not created_iso and not created_raw:
+        xmp_created = _xmp_date_value(xmp_dict, _XMP_CREATED_LOCALS)
+        created_iso, created_raw = _parse_xmp_date(xmp_created)
+    if not modified_iso and not modified_raw:
+        xmp_modified = _xmp_date_value(xmp_dict, _XMP_MODIFIED_LOCALS)
+        modified_iso, modified_raw = _parse_xmp_date(xmp_modified)
 
     return ExtractedMetadata(
         file_name=filename,

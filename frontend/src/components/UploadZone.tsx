@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 
 interface Props {
   onSubmit: (file: File) => void;
@@ -43,6 +43,9 @@ export function UploadZone({ onSubmit, isLoading, error }: Props) {
   return (
     <div className="space-y-5">
       <div
+        role="button"
+        tabIndex={0}
+        aria-label="Upload a PDF document"
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -50,7 +53,13 @@ export function UploadZone({ onSubmit, isLoading, error }: Props) {
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         onClick={() => inputRef.current?.click()}
-        className={`group cursor-pointer rounded-2xl border-2 border-dashed bg-canvas-card transition-all px-6 py-14 sm:py-20 text-center ${
+        onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
+        className={`group cursor-pointer rounded-2xl border-2 border-dashed bg-canvas-card transition-all px-6 py-14 sm:py-20 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-coral-400 ${
           dragging
             ? "border-coral-400 bg-coral-50/40 shadow-card"
             : "border-rule hover:border-coral-300 hover:bg-canvas-subtle/40"

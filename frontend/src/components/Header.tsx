@@ -1,16 +1,27 @@
-export function Header() {
+interface Props {
+  onHome?: () => void;
+}
+
+export function Header({ onHome }: Props) {
   return (
     <header className="border-b border-rule/70 bg-canvas/80 backdrop-blur-sm sticky top-0 z-10">
       <div className="mx-auto max-w-4xl px-5 sm:px-8 py-4 flex items-center gap-3">
-        <Logo />
-        <div className="flex-1 min-w-0">
-          <div className="text-[15px] font-semibold tracking-tight text-ink truncate">
-            Metadata Mutation Checker
+        <button
+          type="button"
+          onClick={onHome}
+          aria-label="Go to home"
+          className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-lg -m-1 p-1 hover:bg-canvas-subtle/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-coral-400"
+        >
+          <Logo />
+          <div className="flex-1 min-w-0">
+            <div className="text-[15px] font-semibold tracking-tight text-ink truncate">
+              Metadata Mutation Checker
+            </div>
+            <div className="text-xs text-ink-muted hidden sm:block">
+              PDF metadata signal analyzer
+            </div>
           </div>
-          <div className="text-xs text-ink-muted hidden sm:block">
-            PDF metadata signal analyzer
-          </div>
-        </div>
+        </button>
       </div>
     </header>
   );

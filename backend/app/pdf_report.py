@@ -6,6 +6,7 @@ for emailing to a non-technical reviewer."""
 
 from __future__ import annotations
 
+import html
 from io import BytesIO
 from typing import Any
 
@@ -15,7 +16,6 @@ from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import (
-    PageBreak,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -24,6 +24,27 @@ from reportlab.platypus import (
 )
 
 from app.models import Finding, MetadataReport, RiskLevel, Severity
+
+
+def _para(text: str, style) -> Paragraph:
+    """Build a Paragraph from text that may contain attacker-controlled data.
+
+    reportlab's Paragraph engine parses a subset of XML/HTML markup (``<b>``,
+    ``<font>``, ``<a href=...>`` etc.). Metadata strings extracted from
+    user-uploaded PDFs flow into the rule explanations, so we HTML-escape
+    every Paragraph body before rendering to prevent markup or hyperlink
+    injection into the generated report.
+    """
+    return Paragraph(html.escape(text), style)
+
+
+def _markup(text: str, style) -> Paragraph:
+    """Build a Paragraph that intentionally uses our own markup (no escaping).
+
+    Use only with hard-coded template strings, never with user-controlled
+    values. To embed dynamic content safely, escape it before passing it in.
+    """
+    return Paragraph(text, style)
 
 # Palette mirrors the frontend (warm canvas + coral + warm risk hues).
 COLOR_INK = colors.HexColor("#1F1E1A")
@@ -113,10 +134,11 @@ def _styles() -> dict[str, ParagraphStyle]:
 
 
 def _risk_pill(level: RiskLevel, score: int, styles) -> Table:
-    label = Paragraph(
-        f"<b>{level.value} risk</b> &nbsp;·&nbsp; "
+    # level.value and score are typed enum / int — safe to embed as markup.
+    label = _markup(
+        f"<b>{html.escape(level.value)} risk</b> &nbsp;·&nbsp; "
         f'<font color="#6B6760">score</font> '
-        f"<font face='Courier'>{score}</font>"
+        f"<font face='Courier'>{int(score)}</font>"
         f"<font color='#A8A29A'> / 100</font>",
         styles["body"],
     )
@@ -169,8 +191,8 @@ def _metadata_table(report: MetadataReport, styles) -> Table:
         ("Incremental updates", meta.has_incremental_updates),
     ]
     data = [
-        [Paragraph(label, styles["label"]),
-         Paragraph(_format_value(value), styles["value"])]
+        [_para(label, styles["label"]),
+         _para(_format_value(value), styles["value"])]
         for label, value in rows
     ]
     tbl = Table(data, colWidths=[1.8 * inch, 4.7 * inch])
@@ -227,13 +249,13 @@ def _finding_card(f: Finding, styles, simple: bool) -> Table:
     header = Table(
         [
             [
-                Paragraph(f.title, styles["finding_title"]),
-                Paragraph(
-                    f"<b>{f.severity.value}</b> &nbsp;·&nbsp; "
+                _para(f.title, styles["finding_title"]),
+                _markup(
+                    f"<b>{html.escape(f.severity.value)}</b> &nbsp;·&nbsp; "
                     f"{round(f.confidence * 100)}% confidence",
                     styles["finding_meta"],
                 ),
-                Paragraph(f.rule_id, styles["rule_id"]),
+                _para(f.rule_id, styles["rule_id"]),
             ]
         ],
         colWidths=[3.0 * inch, 1.8 * inch, 1.7 * inch],
@@ -252,7 +274,7 @@ def _finding_card(f: Finding, styles, simple: bool) -> Table:
         )
     )
     body_text = f.simple_explanation if simple else f.explanation
-    body_para = Paragraph(body_text, styles["body"])
+    body_para = _para(body_text, styles["body"])
     card = Table([[header], [body_para]], colWidths=[6.5 * inch])
     card.setStyle(
         TableStyle(
@@ -271,7 +293,7 @@ def _finding_card(f: Finding, styles, simple: bool) -> Table:
 
 
 def _info_box(text: str, bg, fg, styles) -> Table:
-    para = Paragraph(text, styles["body"])
+    para = _para(text, styles["body"])
     tbl = Table([[para]], colWidths=[6.5 * inch])
     tbl.setStyle(
         TableStyle(
@@ -328,25 +350,25 @@ def render_report_pdf(report: MetadataReport, *, simple: bool = False) -> bytes:
     )
 
     flow: list = []
-    flow.append(Paragraph("Metadata Analysis Report", styles["title"]))
-    flow.append(Paragraph(report.document_name, styles["subtitle"]))
+    flow.append(_markup("Metadata Analysis Report", styles["title"]))
+    flow.append(_para(report.document_name, styles["subtitle"]))
     flow.append(Spacer(1, 10))
     flow.append(_risk_pill(report.metadata_risk_level, report.metadata_risk_score, styles))
     flow.append(Spacer(1, 12))
-    flow.append(Paragraph(report.summary, styles["body"]))
+    flow.append(_para(report.summary, styles["body"]))
     flow.append(Spacer(1, 14))
 
-    flow.append(Paragraph("Extracted metadata", styles["h2"]))
+    flow.append(_markup("Extracted metadata", styles["h2"]))
     flow.append(_metadata_table(report, styles))
     flow.append(Spacer(1, 16))
 
     flow.append(
-        Paragraph(
+        _markup(
             f"Findings ({len(report.findings)})",
             styles["h2"],
         )
     )
-    flow.append(Paragraph(
+    flow.append(_markup(
         f"<i>{'Plain-language' if simple else 'Technical'} explanations.</i>",
         styles["small"],
     ))
@@ -354,7 +376,7 @@ def render_report_pdf(report: MetadataReport, *, simple: bool = False) -> bytes:
     flow.extend(_findings_block(report.findings, styles, simple=simple))
     flow.append(Spacer(1, 12))
 
-    flow.append(Paragraph("Recommended action", styles["h2"]))
+    flow.append(_markup("Recommended action", styles["h2"]))
     flow.append(
         _info_box(
             report.recommended_action,

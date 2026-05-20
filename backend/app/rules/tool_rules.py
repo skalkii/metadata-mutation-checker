@@ -46,11 +46,14 @@ def _match_editor(value: Optional[str]) -> Optional[str]:
 def tool_creator_producer_mismatch(meta: ExtractedMetadata) -> Optional[Finding]:
     if not (meta.creator and meta.producer):
         return None
-    # We compare only the first word/family. "Microsoft Word" and "Microsoft
-    # Word 2019" should not count as a mismatch.
-    creator_token = meta.creator.strip().lower().split()[0]
-    producer_token = meta.producer.strip().lower().split()[0]
-    if creator_token == producer_token:
+    # Compare only the first word/family. "Microsoft Word" and "Microsoft
+    # Word 2019" should not count as a mismatch. Tokenize defensively so a
+    # whitespace-only field (which can slip past truthiness) does not raise.
+    creator_parts = meta.creator.strip().lower().split()
+    producer_parts = meta.producer.strip().lower().split()
+    if not creator_parts or not producer_parts:
+        return None
+    if creator_parts[0] == producer_parts[0]:
         return None
     return Finding(
         rule_id="TOOL_CREATOR_PRODUCER_MISMATCH",

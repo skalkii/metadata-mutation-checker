@@ -45,6 +45,23 @@ def test_mismatch_does_not_trigger_when_one_missing():
     assert tool_rules.tool_creator_producer_mismatch(m) is None
 
 
+def test_mismatch_does_not_crash_on_whitespace_only_strings():
+    # Truthiness lets whitespace-only strings past the initial guard. The
+    # rule must still return cleanly rather than raise IndexError.
+    m = _meta(creator="   ", producer="   ")
+    assert tool_rules.tool_creator_producer_mismatch(m) is None
+    m = _meta(creator="Microsoft Word", producer="   ")
+    assert tool_rules.tool_creator_producer_mismatch(m) is None
+
+
+def test_same_vendor_different_tool_does_not_trigger():
+    # First-token heuristic intentionally treats same-vendor pairs as the same
+    # family ("Adobe Acrobat" vs "Adobe Illustrator"). Pin this documented
+    # behavior so a future change has to update the test deliberately.
+    m = _meta(creator="Adobe Acrobat", producer="Adobe Illustrator")
+    assert tool_rules.tool_creator_producer_mismatch(m) is None
+
+
 def test_explanations_are_hedged():
     m = _meta(producer="Apple Preview")
     f = tool_rules.tool_editor_in_producer(m)
