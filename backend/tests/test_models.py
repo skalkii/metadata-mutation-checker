@@ -19,6 +19,7 @@ def test_finding_roundtrip():
         severity=Severity.LOW,
         confidence=0.5,
         explanation="something was observed and may indicate a thing",
+        simple_explanation="something showed up, may mean something",
         category="date",
     )
     assert Finding.model_validate(f.model_dump()) == f
@@ -32,6 +33,7 @@ def test_finding_rejects_confidence_out_of_range():
             severity=Severity.LOW,
             confidence=1.5,
             explanation="e",
+            simple_explanation="e",
             category="date",
         )
     with pytest.raises(ValidationError):
@@ -41,6 +43,7 @@ def test_finding_rejects_confidence_out_of_range():
             severity=Severity.LOW,
             confidence=-0.1,
             explanation="e",
+            simple_explanation="e",
             category="date",
         )
 
@@ -97,6 +100,7 @@ def test_severity_and_risk_level_are_string_enums():
         severity=Severity.HIGH,
         confidence=0.9,
         explanation="e",
+        simple_explanation="e",
         category="date",
     )
     assert f.model_dump()["severity"] == "High"

@@ -16,6 +16,7 @@ def f(severity: Severity, confidence: float, rule_id: str = "X") -> Finding:
         severity=severity,
         confidence=confidence,
         explanation="signal",
+        simple_explanation="signal in plain language",
         category="date",
     )
 

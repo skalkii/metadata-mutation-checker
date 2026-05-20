@@ -1,4 +1,4 @@
-import type { Finding, Severity } from "../types";
+import type { ExplanationMode, Finding, Severity } from "../types";
 
 const SEVERITY_ORDER: Record<Severity, number> = { High: 0, Medium: 1, Low: 2 };
 
@@ -22,7 +22,13 @@ function sortFindings(findings: Finding[]): Finding[] {
   });
 }
 
-export function FindingsList({ findings }: { findings: Finding[] }) {
+export function FindingsList({
+  findings,
+  mode,
+}: {
+  findings: Finding[];
+  mode: ExplanationMode;
+}) {
   if (findings.length === 0) {
     return (
       <div className="rounded-xl bg-sage-50 ring-1 ring-sage-100 px-4 py-4 text-sm text-sage-800">
@@ -53,7 +59,7 @@ export function FindingsList({ findings }: { findings: Finding[] }) {
             </span>
           </div>
           <p className="mt-2 text-sm text-ink-soft leading-relaxed text-pretty">
-            {f.explanation}
+            {mode === "simple" ? f.simple_explanation : f.explanation}
           </p>
         </li>
       ))}

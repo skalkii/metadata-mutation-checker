@@ -26,6 +26,12 @@ def struct_incremental_updates(meta: ExtractedMetadata) -> Optional[Finding]:
             "also means the document has been modified after its original save. "
             "Review the document's source if its integrity matters to the process."
         ),
+        simple_explanation=(
+            "The document has been saved more than once and contains multiple "
+            "versions stacked together inside the file. This is common for "
+            "signed forms, but it does mean the document was changed after its "
+            "first save."
+        ),
         category=CATEGORY,
     )
 
@@ -71,6 +77,10 @@ def struct_xmp_info_author_mismatch(meta: ExtractedMetadata) -> Optional[Finding
             "mismatch can occur when one of them is updated by a tool that does "
             "not refresh both, and is a contextual signal worth reviewing."
         ),
+        simple_explanation=(
+            f"The author name is recorded differently in two places inside the "
+            f"document ('{info_author}' vs '{xmp_author}'). These usually match."
+        ),
         category=CATEGORY,
     )
 
@@ -87,6 +97,10 @@ def struct_encrypted(meta: ExtractedMetadata) -> Optional[Finding]:
             "The document is encrypted. This limits the depth of metadata that "
             "can be examined and is informational rather than indicative of "
             "modification."
+        ),
+        simple_explanation=(
+            "The document is password-protected. We can only see limited "
+            "information about how it was made."
         ),
         category=CATEGORY,
     )

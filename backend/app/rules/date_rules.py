@@ -36,6 +36,10 @@ def date_modified_without_created(meta: ExtractedMetadata) -> Optional[Finding]:
                 "Most authoring tools set both timestamps, so this pattern is unusual "
                 "and may indicate that the original creation metadata was removed."
             ),
+            simple_explanation=(
+                "The file has an edit date but no creation date. Most documents "
+                "record both, so the missing one is worth a quick check."
+            ),
             category=CATEGORY,
         )
     return None
@@ -57,6 +61,11 @@ def date_modified_before_created(meta: ExtractedMetadata) -> Optional[Finding]:
                 "occasionally result from system clock issues or metadata-handling "
                 "bugs in conversion tools."
             ),
+            simple_explanation=(
+                "The document says it was edited before it was created. That order "
+                "should not happen normally — it may be a clock issue or the dates "
+                "may have been changed."
+            ),
             category=CATEGORY,
         )
     return None
@@ -77,6 +86,10 @@ def date_modified_much_later(meta: ExtractedMetadata) -> Optional[Finding]:
                 "The document was modified more than a year after it was created. "
                 "This is common for long-lived documents (templates, forms, contracts "
                 "edited over time) and on its own is a weak signal."
+            ),
+            simple_explanation=(
+                "The document was edited more than a year after it was made. This "
+                "is common for templates and forms that get reused."
             ),
             category=CATEGORY,
         )
@@ -103,6 +116,10 @@ def date_format_invalid(meta: ExtractedMetadata) -> Optional[Finding]:
             "tool writing the metadata and may warrant a closer look at how the "
             "document was produced."
         ),
+        simple_explanation=(
+            "The document's dates are not in a standard format. The tool that "
+            "produced the file wrote them in an unusual way."
+        ),
         category=CATEGORY,
     )
 
@@ -122,6 +139,10 @@ def date_both_missing(meta: ExtractedMetadata) -> Optional[Finding]:
                 "document metadata. This is common for scanned documents and "
                 "files exported by tools that strip metadata; on its own it is a "
                 "weak signal."
+            ),
+            simple_explanation=(
+                "The document has no creation or edit dates. This is common for "
+                "scans and files exported by tools that strip metadata."
             ),
             category=CATEGORY,
         )

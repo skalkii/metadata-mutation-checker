@@ -26,6 +26,10 @@ def missing_author(meta: ExtractedMetadata) -> Optional[Finding]:
             "(scans, system-generated reports, files exported by tools that strip "
             "authorship) have this field empty, so this is a weak signal."
         ),
+        simple_explanation=(
+            "No author name is recorded. This is common — many documents leave "
+            "this field empty."
+        ),
         category=CATEGORY,
     )
 
@@ -43,6 +47,10 @@ def missing_creator_and_producer(meta: ExtractedMetadata) -> Optional[Finding]:
             "is recorded. Most authoring tools set at least one of these; the absence "
             "of both may indicate metadata stripping or generation by an unusual tool, "
             "and is worth reviewing alongside other signals."
+        ),
+        simple_explanation=(
+            "No program name is recorded as the source of this document. Most "
+            "documents identify at least one — the absence of both is worth a look."
         ),
         category=CATEGORY,
     )
@@ -66,6 +74,11 @@ def missing_all_metadata(meta: ExtractedMetadata) -> Optional[Finding]:
             "author, title, creator, producer, or dates. This pattern is common in "
             "scanned PDFs and in files produced by tools that intentionally strip "
             "metadata, and is informational unless other signals are also present."
+        ),
+        simple_explanation=(
+            "The document has no descriptive details at all — no author, title, "
+            "dates, or program information. This is common for scans and stripped "
+            "files."
         ),
         category=CATEGORY,
     )

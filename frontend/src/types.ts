@@ -10,9 +10,12 @@ export interface Finding {
   title: string;
   severity: Severity;
   confidence: number;
-  explanation: string;
+  explanation: string;          // technical form
+  simple_explanation: string;   // plain-language form
   category: string;
 }
+
+export type ExplanationMode = "technical" | "simple";
 
 export interface ExtractedMetadata {
   file_name: string;
@@ -45,4 +48,24 @@ export interface MetadataReport {
   extracted_metadata: ExtractedMetadata;
   findings: Finding[];
   recommended_action: string;
+}
+
+export interface FieldDiff {
+  field: string;
+  a: unknown;
+  b: unknown;
+}
+
+export interface FindingsDiff {
+  only_in_a: Finding[];
+  only_in_b: Finding[];
+  common: Finding[];
+}
+
+export interface CompareReport {
+  a: MetadataReport;
+  b: MetadataReport;
+  metadata_diff: FieldDiff[];
+  findings_diff: FindingsDiff;
+  score_delta: number;
 }

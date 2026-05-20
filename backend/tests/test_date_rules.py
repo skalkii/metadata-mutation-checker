@@ -139,6 +139,31 @@ def test_rules_export_list_is_complete():
     assert len(date_rules.RULES) == 5
 
 
+def test_every_date_rule_provides_simple_explanation():
+    """Every triggered finding must include a non-empty plain-language form."""
+    triggers = [
+        _meta(modified_date="2024-03-15T12:00:00",
+              modified_date_raw="D:20240315120000"),
+        _meta(
+            created_date="2024-03-15T00:00:00", created_date_raw="D:20240315000000",
+            modified_date="2024-01-01T00:00:00", modified_date_raw="D:20240101000000",
+        ),
+        _meta(
+            created_date="2020-01-01T00:00:00", created_date_raw="D:20200101000000",
+            modified_date="2024-01-01T00:00:00", modified_date_raw="D:20240101000000",
+        ),
+        _meta(modified_date_raw="garbage"),
+        _meta(),
+    ]
+    for rule, m in zip(date_rules.RULES, triggers):
+        f = rule(m)
+        assert f is not None, rule.__name__
+        assert f.simple_explanation, rule.__name__
+        # Simple text should not contain spec/jargon vocabulary.
+        for jargon in ("info dictionary", "XMP", "%%EOF"):
+            assert jargon.lower() not in f.simple_explanation.lower()
+
+
 # ---------- Integration with a real make_pdf fixture ----------
 
 def test_modified_before_created_triggers_on_real_pdf(make_pdf):

@@ -64,6 +64,10 @@ def tool_creator_producer_mismatch(meta: ExtractedMetadata) -> Optional[Finding]
             "(for example, authored in Word and exported to PDF via Acrobat), "
             "so this is a contextual signal rather than evidence of modification."
         ),
+        simple_explanation=(
+            f"The document was made in one program ({meta.creator}) and saved "
+            f"by another ({meta.producer}). This is normal in many workflows."
+        ),
         category=CATEGORY,
     )
 
@@ -83,6 +87,10 @@ def tool_editor_in_producer(meta: ExtractedMetadata) -> Optional[Finding]:
             "not by itself indicative of modification; the signal becomes more "
             "meaningful when other indicators are also present."
         ),
+        simple_explanation=(
+            f"The file was processed by {display}. Many documents pass through this "
+            "kind of tool — it does not mean the document was changed in a bad way."
+        ),
         category=CATEGORY,
     )
 
@@ -100,6 +108,10 @@ def tool_editor_in_creator(meta: ExtractedMetadata) -> Optional[Finding]:
             f"The Creator metadata identifies {display}. Many documents are legitimately "
             "edited or re-exported through such tools; treat this as a weak signal that "
             "should be combined with other indicators before drawing any conclusion."
+        ),
+        simple_explanation=(
+            f"The document was created using {display}. This is common and is a "
+            "weak signal on its own."
         ),
         category=CATEGORY,
     )

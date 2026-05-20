@@ -31,13 +31,18 @@ class Finding(BaseModel):
     `rule_id` is the stable machine-readable identifier (e.g.
     "DATE_MODIFIED_BEFORE_CREATED") used for traceability between the JSON
     report and the source rule function.
+
+    Two explanations are provided so the UI can offer both technical and
+    plain-language modes. The technical form is for engineers/auditors; the
+    simple form is for loan officers and non-technical reviewers.
     """
 
     rule_id: str
     title: str
     severity: Severity
     confidence: float = Field(ge=0.0, le=1.0)
-    explanation: str
+    explanation: str            # technical-mode text
+    simple_explanation: str     # plain-language text
     category: str  # "date" | "tool" | "structural" | "missing"
 
 

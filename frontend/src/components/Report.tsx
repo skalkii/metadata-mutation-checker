@@ -1,27 +1,42 @@
-import type { MetadataReport } from "../types";
+import { useState } from "react";
+
+import type { ExplanationMode, MetadataReport } from "../types";
 
 import { DownloadButton } from "./DownloadButton";
 import { FindingsList } from "./FindingsList";
 import { MetadataTable } from "./MetadataTable";
+import { ModeToggle } from "./ModeToggle";
+import { PdfDownloadButton } from "./PdfDownloadButton";
 import { RiskBadge } from "./RiskBadge";
 
 interface Props {
   report: MetadataReport;
+  file: File | null;
   onReset: () => void;
 }
 
-function SectionHeading({ children, count }: { children: string; count?: number }) {
+function SectionHeading({
+  children,
+  count,
+  right,
+}: {
+  children: string;
+  count?: number;
+  right?: React.ReactNode;
+}) {
   return (
-    <div className="flex items-baseline gap-2 mb-3">
+    <div className="flex items-center gap-2 mb-3">
       <h3 className="font-serif text-base font-semibold text-ink">{children}</h3>
       {count !== undefined && (
         <span className="text-xs text-ink-faint font-mono">({count})</span>
       )}
+      {right && <div className="ml-auto">{right}</div>}
     </div>
   );
 }
 
-export function Report({ report, onReset }: Props) {
+export function Report({ report, file, onReset }: Props) {
+  const [mode, setMode] = useState<ExplanationMode>("technical");
   return (
     <article className="space-y-8">
       <header className="space-y-4 border-b border-rule pb-6">
@@ -45,8 +60,13 @@ export function Report({ report, onReset }: Props) {
       </section>
 
       <section>
-        <SectionHeading count={report.findings.length}>Findings</SectionHeading>
-        <FindingsList findings={report.findings} />
+        <SectionHeading
+          count={report.findings.length}
+          right={<ModeToggle mode={mode} onChange={setMode} />}
+        >
+          Findings
+        </SectionHeading>
+        <FindingsList findings={report.findings} mode={mode} />
       </section>
 
       <section>
@@ -68,7 +88,10 @@ export function Report({ report, onReset }: Props) {
           </svg>
           Analyze another file
         </button>
-        <DownloadButton report={report} />
+        <div className="flex flex-col-reverse sm:flex-row sm:items-end gap-3">
+          {file && <PdfDownloadButton file={file} report={report} mode={mode} />}
+          <DownloadButton report={report} />
+        </div>
       </div>
     </article>
   );

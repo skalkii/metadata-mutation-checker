@@ -203,6 +203,29 @@ is clamped to `[0, 100]`.
 
 ---
 
+## Bonus features implemented
+
+- **Two-file compare** — `POST /compare` accepts `file_a` + `file_b` and
+  returns metadata field-diff, findings-diff (only-in-A / only-in-B / common),
+  and score delta. UI mode toggle switches between single-file analysis
+  and side-by-side comparison.
+- **Downloadable JSON report** — single-click on the result view.
+- **Downloadable PDF report** — `POST /analyze.pdf` renders a styled PDF via
+  `reportlab` with the same risk badge, metadata table, and findings layout
+  as the UI. Honors `?mode=simple|technical`.
+- **Technical vs plain-language explanation modes** — every finding carries
+  both `explanation` (engineer/auditor language) and `simple_explanation`
+  (non-technical reviewer language). UI toggle switches in place; PDF
+  export honors the toggle.
+- **XMP vs document-info mismatch detection** — `STRUCT_XMP_INFO_AUTHOR_MISMATCH`
+  reads pikepdf's URI-expanded XMP keys and compares against the Info-dict author.
+- **PDF incremental-update detection** — `STRUCT_INCREMENTAL_UPDATES` via
+  `%%EOF` marker counting.
+- **Raw vs interpreted metadata surfaced separately** — the report exposes
+  both parsed ISO dates (`created_date`) and the original `D:` strings
+  (`created_date_raw`), plus the raw `xmp_metadata` blob alongside derived
+  findings.
+
 ## What I would improve with more time
 
 - **File comparison:** upload two related documents (e.g. signed vs unsigned)

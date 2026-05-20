@@ -42,6 +42,7 @@ def test_engine_isolates_buggy_rule():
             severity=Severity.LOW,
             confidence=0.5,
             explanation="weak signal",
+            simple_explanation="weak signal in plain words",
             category="date",
         )
 
@@ -56,11 +57,13 @@ def test_engine_isolates_buggy_rule():
 def test_engine_rule_order_is_stable():
     def rule_a(meta):
         return Finding(rule_id="A", title="a", severity=Severity.LOW,
-                       confidence=0.5, explanation="x", category="date")
+                       confidence=0.5, explanation="x", simple_explanation="x",
+                       category="date")
 
     def rule_b(meta):
         return Finding(rule_id="B", title="b", severity=Severity.LOW,
-                       confidence=0.5, explanation="x", category="date")
+                       confidence=0.5, explanation="x", simple_explanation="x",
+                       category="date")
 
     findings = engine.run_rules(_meta(), rules=[rule_a, rule_b])
     assert [f.rule_id for f in findings] == ["A", "B"]

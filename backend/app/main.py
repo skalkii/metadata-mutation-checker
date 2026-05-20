@@ -5,11 +5,14 @@ from __future__ import annotations
 
 import os
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 
+from app.compare import CompareReport, diff_reports
 from app.extractor import extract_pdf_metadata
 from app.models import MetadataReport
+from app.pdf_report import render_report_pdf
 from app.reporting import build_recommended_action, build_summary
 from app.rules.engine import run_rules
 from app.scoring import compute_risk_score, risk_level
@@ -52,31 +55,23 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/analyze", response_model=MetadataReport)
-async def analyze(file: UploadFile = File(...)) -> MetadataReport:
-    data = await file.read()
-
+def _validate_pdf_upload(data: bytes, filename: str, content_type: str) -> None:
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="File too large (max 20 MB).")
-
-    filename = (file.filename or "").strip()
-    content_type = (file.content_type or "").lower()
     looks_like_pdf = (
-        content_type == "application/pdf"
+        content_type.lower() == "application/pdf"
         or filename.lower().endswith(".pdf")
     )
     if not looks_like_pdf:
-        raise HTTPException(
-            status_code=415,
-            detail="Only PDF files are supported.",
-        )
-
+        raise HTTPException(status_code=415, detail="Only PDF files are supported.")
     if not data.startswith(b"%PDF-"):
         raise HTTPException(
             status_code=400,
             detail="File does not appear to be a valid PDF.",
         )
 
+
+def _analyze_bytes(data: bytes, filename: str) -> MetadataReport:
     try:
         metadata = extract_pdf_metadata(data, filename or "upload.pdf")
     except Exception as exc:  # noqa: BLE001 — preserve the source error message
@@ -98,4 +93,50 @@ async def analyze(file: UploadFile = File(...)) -> MetadataReport:
         extracted_metadata=metadata,
         findings=findings,
         recommended_action=build_recommended_action(level),
+    )
+
+
+@app.post("/analyze", response_model=MetadataReport)
+async def analyze(file: UploadFile = File(...)) -> MetadataReport:
+    data = await file.read()
+    filename = (file.filename or "").strip()
+    content_type = file.content_type or ""
+    _validate_pdf_upload(data, filename, content_type)
+    return _analyze_bytes(data, filename)
+
+
+@app.post("/compare", response_model=CompareReport)
+async def compare(
+    file_a: UploadFile = File(...),
+    file_b: UploadFile = File(...),
+) -> CompareReport:
+    """Analyze two PDFs and return a structured metadata + findings diff."""
+    data_a = await file_a.read()
+    data_b = await file_b.read()
+    _validate_pdf_upload(data_a, file_a.filename or "", file_a.content_type or "")
+    _validate_pdf_upload(data_b, file_b.filename or "", file_b.content_type or "")
+    report_a = _analyze_bytes(data_a, (file_a.filename or "a.pdf").strip())
+    report_b = _analyze_bytes(data_b, (file_b.filename or "b.pdf").strip())
+    return diff_reports(report_a, report_b)
+
+
+@app.post("/analyze.pdf")
+async def analyze_as_pdf(
+    file: UploadFile = File(...),
+    mode: str = Query("technical", pattern="^(technical|simple)$"),
+) -> Response:
+    """Same input as `/analyze` but returns a styled PDF report instead of JSON."""
+    data = await file.read()
+    filename = (file.filename or "").strip()
+    content_type = file.content_type or ""
+    _validate_pdf_upload(data, filename, content_type)
+    report = _analyze_bytes(data, filename)
+    pdf_bytes = render_report_pdf(report, simple=(mode == "simple"))
+    base = (filename or "upload.pdf").rsplit(".", 1)[0]
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{base}.report.pdf"',
+        },
     )

@@ -5,7 +5,7 @@
 // Falls back to a same-origin request if unset, so a co-located reverse
 // proxy or Vercel rewrite ("/analyze" -> backend) works out of the box.
 
-import type { MetadataReport } from "./types";
+import type { CompareReport, MetadataReport } from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_BASE ?? "").replace(/\/$/, "");
 
@@ -40,6 +40,49 @@ export async function analyzeFile(file: File): Promise<MetadataReport> {
   }
 
   return (await response.json()) as MetadataReport;
+}
+
+export async function downloadPdfReport(
+  file: File,
+  mode: "technical" | "simple" = "technical",
+): Promise<Blob> {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch(`${API_BASE}/analyze.pdf?mode=${mode}`, {
+    method: "POST",
+    body: form,
+  });
+  if (!response.ok) {
+    const detail = await extractErrorDetail(response);
+    throw new AnalyzeError(detail, response.status);
+  }
+  return await response.blob();
+}
+
+export async function compareFiles(
+  fileA: File,
+  fileB: File,
+): Promise<CompareReport> {
+  const form = new FormData();
+  form.append("file_a", fileA);
+  form.append("file_b", fileB);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/compare`, {
+      method: "POST",
+      body: form,
+    });
+  } catch {
+    throw new AnalyzeError(
+      "Could not reach the analyzer service. Check your network connection and try again.",
+      0,
+    );
+  }
+  if (!response.ok) {
+    const detail = await extractErrorDetail(response);
+    throw new AnalyzeError(detail, response.status);
+  }
+  return (await response.json()) as CompareReport;
 }
 
 async function extractErrorDetail(response: Response): Promise<string> {

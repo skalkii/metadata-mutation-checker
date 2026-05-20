@@ -25,7 +25,8 @@ HEDGE_WORDS = (
 def _f() -> Finding:
     return Finding(
         rule_id="X", title="t", severity=Severity.LOW,
-        confidence=0.5, explanation="x", category="date",
+        confidence=0.5, explanation="x", simple_explanation="x",
+        category="date",
     )
 
 
