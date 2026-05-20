@@ -8,9 +8,14 @@ surface in the JSON report the user downloads.
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Optional
+from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, Field
+
+# Closed set of rule categories. Adding a new category requires editing this
+# literal — which is exactly the kind of explicit change we want for an
+# enum-like field that drives report grouping in the UI.
+Category = Literal["date", "tool", "structural", "missing"]
 
 
 class Severity(str, Enum):
@@ -43,32 +48,32 @@ class Finding(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     explanation: str            # technical-mode text
     simple_explanation: str     # plain-language text
-    category: str  # "date" | "tool" | "structural" | "missing"
+    category: Category
 
 
 class ExtractedMetadata(BaseModel):
-    """Raw metadata pulled from a PDF — everything below is Optional because
-    real PDFs constantly omit fields. Missing values are not errors."""
+    """Raw metadata pulled from a PDF — most fields are nullable because
+    real PDFs constantly omit them. Missing values are not errors."""
 
     file_name: str
     file_size_bytes: int
     file_type: str = "application/pdf"
-    pdf_version: Optional[str] = None
-    created_date: Optional[str] = None  # ISO 8601 if parseable
-    modified_date: Optional[str] = None
-    created_date_raw: Optional[str] = None  # original D: string, for transparency
-    modified_date_raw: Optional[str] = None
-    author: Optional[str] = None
-    creator: Optional[str] = None
-    producer: Optional[str] = None
-    title: Optional[str] = None
-    subject: Optional[str] = None
-    keywords: Optional[str] = None
-    page_count: Optional[int] = None
-    encrypted: Optional[bool] = None
+    pdf_version: str | None = None
+    created_date: str | None = None  # ISO 8601 if parseable
+    modified_date: str | None = None
+    created_date_raw: str | None = None  # original D: string, for transparency
+    modified_date_raw: str | None = None
+    author: str | None = None
+    creator: str | None = None
+    producer: str | None = None
+    title: str | None = None
+    subject: str | None = None
+    keywords: str | None = None
+    page_count: int | None = None
+    encrypted: bool | None = None
     has_xmp: bool = False
-    has_incremental_updates: Optional[bool] = None
-    xmp_metadata: Optional[dict[str, Any]] = None
+    has_incremental_updates: bool | None = None
+    xmp_metadata: dict[str, Any] | None = None
 
 
 class MetadataReport(BaseModel):
@@ -83,3 +88,8 @@ class MetadataReport(BaseModel):
     extracted_metadata: ExtractedMetadata
     findings: list[Finding]
     recommended_action: str
+
+
+# Public alias for rule callables. Defined here (rather than in engine.py) so
+# rule modules can import it without a circular dependency on the engine.
+RuleFn = Callable[[ExtractedMetadata], "Finding | None"]

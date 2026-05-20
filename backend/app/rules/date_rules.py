@@ -8,14 +8,13 @@ Explanations are deliberately hedged — these are signals, not verdicts.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Callable, Optional
 
-from app.models import ExtractedMetadata, Finding, Severity
+from app.models import ExtractedMetadata, Finding, RuleFn, Severity
 
 CATEGORY = "date"
 
 
-def _parse_iso(value: Optional[str]) -> Optional[datetime]:
+def _parse_iso(value: str | None) -> datetime | None:
     if not value:
         return None
     try:
@@ -24,7 +23,7 @@ def _parse_iso(value: Optional[str]) -> Optional[datetime]:
         return None
 
 
-def date_modified_without_created(meta: ExtractedMetadata) -> Optional[Finding]:
+def date_modified_without_created(meta: ExtractedMetadata) -> Finding | None:
     if meta.modified_date and not meta.created_date and not meta.created_date_raw:
         return Finding(
             rule_id="DATE_MODIFIED_NO_CREATED",
@@ -45,7 +44,7 @@ def date_modified_without_created(meta: ExtractedMetadata) -> Optional[Finding]:
     return None
 
 
-def date_modified_before_created(meta: ExtractedMetadata) -> Optional[Finding]:
+def date_modified_before_created(meta: ExtractedMetadata) -> Finding | None:
     created = _parse_iso(meta.created_date)
     modified = _parse_iso(meta.modified_date)
     if created and modified and modified < created:
@@ -71,7 +70,7 @@ def date_modified_before_created(meta: ExtractedMetadata) -> Optional[Finding]:
     return None
 
 
-def date_modified_much_later(meta: ExtractedMetadata) -> Optional[Finding]:
+def date_modified_much_later(meta: ExtractedMetadata) -> Finding | None:
     created = _parse_iso(meta.created_date)
     modified = _parse_iso(meta.modified_date)
     if not (created and modified):
@@ -96,7 +95,7 @@ def date_modified_much_later(meta: ExtractedMetadata) -> Optional[Finding]:
     return None
 
 
-def date_format_invalid(meta: ExtractedMetadata) -> Optional[Finding]:
+def date_format_invalid(meta: ExtractedMetadata) -> Finding | None:
     # If the raw date is present but the ISO form is None, parsing failed.
     failed = []
     if meta.created_date_raw and not meta.created_date:
@@ -124,7 +123,7 @@ def date_format_invalid(meta: ExtractedMetadata) -> Optional[Finding]:
     )
 
 
-def date_both_missing(meta: ExtractedMetadata) -> Optional[Finding]:
+def date_both_missing(meta: ExtractedMetadata) -> Finding | None:
     if (
         not meta.created_date and not meta.created_date_raw
         and not meta.modified_date and not meta.modified_date_raw
@@ -149,7 +148,7 @@ def date_both_missing(meta: ExtractedMetadata) -> Optional[Finding]:
     return None
 
 
-RULES: list[Callable[[ExtractedMetadata], Optional[Finding]]] = [
+RULES: list[RuleFn] = [
     date_modified_without_created,
     date_modified_before_created,
     date_modified_much_later,

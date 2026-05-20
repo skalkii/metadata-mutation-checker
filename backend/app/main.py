@@ -3,12 +3,23 @@ returns a MetadataReport. No business logic lives here."""
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+
+from app.compare import CompareReport, diff_reports
+from app.extractor import extract_pdf_metadata
+from app.models import MetadataReport
+from app.pdf_report import render_report_pdf
+from app.reporting import build_recommended_action, build_summary
+from app.rules.engine import run_rules
+from app.scoring import compute_risk_score, risk_level
+
+logger = logging.getLogger(__name__)
 
 # Conservative filename sanitizer used in the Content-Disposition header. The
 # uploaded filename is attacker-controlled, so strip everything outside a safe
@@ -21,14 +32,6 @@ def _safe_filename_base(filename: str | None, fallback: str = "report") -> str:
     name = name.rsplit(".", 1)[0] if "." in name else name
     cleaned = _FILENAME_SAFE.sub("_", name).strip("._-")
     return cleaned or fallback
-
-from app.compare import CompareReport, diff_reports
-from app.extractor import extract_pdf_metadata
-from app.models import MetadataReport
-from app.pdf_report import render_report_pdf
-from app.reporting import build_recommended_action, build_summary
-from app.rules.engine import run_rules
-from app.scoring import compute_risk_score, risk_level
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
 
@@ -88,9 +91,12 @@ def _analyze_bytes(data: bytes, filename: str) -> MetadataReport:
     try:
         metadata = extract_pdf_metadata(data, filename or "upload.pdf")
     except Exception as exc:  # noqa: BLE001 — preserve the source error message
+        # Log the full traceback so a bug in extraction is debuggable; the
+        # response is intentionally generic to avoid leaking internals.
+        logger.exception("Unhandled error extracting metadata from %s", filename)
         raise HTTPException(
             status_code=400,
-            detail=f"Could not parse PDF: {exc.__class__.__name__}",
+            detail="Could not parse PDF: the file may be malformed or unsupported.",
         ) from exc
 
     findings = run_rules(metadata)

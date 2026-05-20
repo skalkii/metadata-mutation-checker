@@ -1,26 +1,8 @@
-import type { CompareReport, Finding, Severity } from "../types";
+import { formatValue } from "../lib/format";
+import { SEVERITY_STYLE } from "../lib/severityStyles";
+import type { CompareReport, Finding, MetadataReport } from "../types";
 
 import { RiskBadge } from "./RiskBadge";
-
-const SEVERITY_STYLE: Record<Severity, string> = {
-  High: "bg-terracotta-50 text-terracotta-800 ring-terracotta-100",
-  Medium: "bg-ochre-50 text-ochre-800 ring-ochre-100",
-  Low: "bg-sage-50 text-sage-800 ring-sage-100",
-};
-
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") {
-    try {
-      return JSON.stringify(value);
-    } catch {
-      return "—";
-    }
-  }
-  const str = String(value).trim();
-  return str === "" ? "—" : str;
-}
 
 function FindingPill({ f }: { f: Finding }) {
   return (
@@ -45,6 +27,33 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
     <h3 className="font-serif text-base font-semibold text-ink mb-3">
       {children}
     </h3>
+  );
+}
+
+function FindingsSection({
+  label,
+  findings,
+}: {
+  label: string;
+  findings: Finding[];
+}) {
+  return (
+    <section>
+      <SectionHeading>
+        {label} ({findings.length})
+      </SectionHeading>
+      {findings.length === 0 ? (
+        <div className="text-sm text-ink-muted">None.</div>
+      ) : (
+        <ul className="space-y-2">
+          {findings.map((f) => (
+            <li key={f.rule_id}>
+              <FindingPill f={f} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -80,7 +89,9 @@ export function CompareReportView({ report, onReset }: Props) {
       </header>
 
       <section>
-        <SectionHeading>Metadata fields that differ ({metadata_diff.length})</SectionHeading>
+        <SectionHeading>
+          Metadata fields that differ ({metadata_diff.length})
+        </SectionHeading>
         {metadata_diff.length === 0 ? (
           <div className="rounded-xl bg-sage-50 ring-1 ring-sage-100 px-4 py-3 text-sm text-sage-800">
             No metadata fields differ between the two documents.
@@ -110,50 +121,9 @@ export function CompareReportView({ report, onReset }: Props) {
         )}
       </section>
 
-      <section>
-        <SectionHeading>Findings present only in A ({findings_diff.only_in_a.length})</SectionHeading>
-        {findings_diff.only_in_a.length === 0 ? (
-          <div className="text-sm text-ink-muted">None.</div>
-        ) : (
-          <ul className="space-y-2">
-            {findings_diff.only_in_a.map((f) => (
-              <li key={f.rule_id}>
-                <FindingPill f={f} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <SectionHeading>Findings present only in B ({findings_diff.only_in_b.length})</SectionHeading>
-        {findings_diff.only_in_b.length === 0 ? (
-          <div className="text-sm text-ink-muted">None.</div>
-        ) : (
-          <ul className="space-y-2">
-            {findings_diff.only_in_b.map((f) => (
-              <li key={f.rule_id}>
-                <FindingPill f={f} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <SectionHeading>Findings present in both ({findings_diff.common.length})</SectionHeading>
-        {findings_diff.common.length === 0 ? (
-          <div className="text-sm text-ink-muted">None.</div>
-        ) : (
-          <ul className="space-y-2">
-            {findings_diff.common.map((f) => (
-              <li key={f.rule_id}>
-                <FindingPill f={f} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <FindingsSection label="Findings present only in A" findings={findings_diff.only_in_a} />
+      <FindingsSection label="Findings present only in B" findings={findings_diff.only_in_b} />
+      <FindingsSection label="Findings present in both" findings={findings_diff.common} />
 
       <div className="flex justify-end pt-2">
         <button
@@ -168,7 +138,7 @@ export function CompareReportView({ report, onReset }: Props) {
   );
 }
 
-function DocSummary({ label, report }: { label: string; report: Props["report"]["a"] }) {
+function DocSummary({ label, report }: { label: string; report: MetadataReport }) {
   return (
     <div className="rounded-xl bg-canvas-subtle ring-1 ring-rule px-4 py-3 space-y-2">
       <div className="text-[11px] uppercase tracking-wider text-ink-faint">

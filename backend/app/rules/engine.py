@@ -8,14 +8,12 @@ slot in without touching the engine (Open/Closed)."""
 from __future__ import annotations
 
 import logging
-from typing import Callable, Sequence
+from typing import Sequence
 
-from app.models import ExtractedMetadata, Finding
+from app.models import ExtractedMetadata, Finding, RuleFn
 from app.rules import date_rules, missing_rules, structural_rules, tool_rules
 
 logger = logging.getLogger(__name__)
-
-RuleFn = Callable[[ExtractedMetadata], Finding | None]
 
 ALL_RULES: list[RuleFn] = [
     *date_rules.RULES,
@@ -40,7 +38,11 @@ def run_rules(
         try:
             result = rule(metadata)
         except Exception:  # noqa: BLE001 — defensive by design
-            logger.exception("Rule %s raised; skipping", getattr(rule, "__name__", rule))
+            logger.exception(
+                "Rule %s raised on %s; skipping",
+                getattr(rule, "__name__", rule),
+                metadata.file_name,
+            )
             continue
         if result is not None:
             findings.append(result)

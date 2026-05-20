@@ -1,5 +1,7 @@
 import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 
+import { formatBytes } from "../lib/format";
+
 interface Props {
   onSubmit: (file: File) => void;
   isLoading: boolean;
@@ -81,6 +83,7 @@ export function UploadZone({ onSubmit, isLoading, error }: Props) {
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
+            aria-hidden="true"
           >
             <path d="M12 16V4" />
             <path d="m7 9 5-5 5 5" />
@@ -95,14 +98,12 @@ export function UploadZone({ onSubmit, isLoading, error }: Props) {
         </div>
         {file && (
           <div className="mt-6 inline-flex items-center gap-2 rounded-lg bg-canvas-subtle ring-1 ring-rule px-3 py-2 text-sm">
-            <svg viewBox="0 0 24 24" className="h-4 w-4 text-coral-500" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg viewBox="0 0 24 24" className="h-4 w-4 text-coral-500" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
               <path d="M14 3v6h6" />
             </svg>
             <span className="font-mono text-ink-soft">{file.name}</span>
-            <span className="text-ink-muted">
-              {(file.size / 1024).toFixed(1)} KB
-            </span>
+            <span className="text-ink-muted">{formatBytes(file.size)}</span>
             <button
               type="button"
               onClick={(e) => {
@@ -132,7 +133,7 @@ export function UploadZone({ onSubmit, isLoading, error }: Props) {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-coral-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-coral-600 active:bg-coral-700 disabled:bg-ink-faint disabled:cursor-not-allowed transition-colors"
         >
           {isLoading && (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/70 border-t-transparent" />
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/70 border-t-transparent" aria-hidden="true" />
           )}
           {isLoading ? "Analyzing…" : "Analyze document"}
         </button>

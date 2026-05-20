@@ -135,8 +135,16 @@ def test_date_rule_explanations_are_hedged_and_not_accusatory(rule_fn, trigger_m
         assert banned not in text
 
 
-def test_rules_export_list_is_complete():
-    assert len(date_rules.RULES) == 5
+def test_rules_export_list_includes_every_rule():
+    # Test membership, not the count, so adding a new rule with a missing
+    # registration fails the test instead of just changing a magic number.
+    assert {
+        date_rules.date_modified_without_created,
+        date_rules.date_modified_before_created,
+        date_rules.date_modified_much_later,
+        date_rules.date_format_invalid,
+        date_rules.date_both_missing,
+    } == set(date_rules.RULES)
 
 
 def test_every_date_rule_provides_simple_explanation():

@@ -1,18 +1,9 @@
-import type { ExplanationMode, Finding, Severity } from "../types";
-
-const SEVERITY_ORDER: Record<Severity, number> = { High: 0, Medium: 1, Low: 2 };
-
-const SEVERITY_STYLE: Record<Severity, string> = {
-  High: "bg-terracotta-50 text-terracotta-800 ring-terracotta-100",
-  Medium: "bg-ochre-50 text-ochre-800 ring-ochre-100",
-  Low: "bg-sage-50 text-sage-800 ring-sage-100",
-};
-
-const SEVERITY_BORDER: Record<Severity, string> = {
-  High: "border-l-terracotta-800/70",
-  Medium: "border-l-ochre-800/60",
-  Low: "border-l-sage-800/50",
-};
+import {
+  SEVERITY_BORDER,
+  SEVERITY_ORDER,
+  SEVERITY_STYLE,
+} from "../lib/severityStyles";
+import type { ExplanationMode, Finding } from "../types";
 
 function sortFindings(findings: Finding[]): Finding[] {
   return [...findings].sort((a, b) => {

@@ -4,14 +4,13 @@ data inside."""
 
 from __future__ import annotations
 
-from typing import Callable, Optional
-
-from app.models import ExtractedMetadata, Finding, Severity
+from app.models import ExtractedMetadata, Finding, RuleFn, Severity
+from app.xmp_utils import xmp_first_value, xmp_local_name
 
 CATEGORY = "structural"
 
 
-def struct_incremental_updates(meta: ExtractedMetadata) -> Optional[Finding]:
+def struct_incremental_updates(meta: ExtractedMetadata) -> Finding | None:
     if not meta.has_incremental_updates:
         return None
     return Finding(
@@ -39,27 +38,19 @@ def struct_incremental_updates(meta: ExtractedMetadata) -> Optional[Finding]:
 _AUTHOR_LOCAL_NAMES = {"creator", "author"}
 
 
-def _xmp_author_value(meta: ExtractedMetadata) -> Optional[str]:
-    """Extract the author string from XMP regardless of namespace form.
-
-    pikepdf returns keys in the expanded ``{namespace-uri}localname`` form
-    (e.g. ``{http://purl.org/dc/elements/1.1/}creator``). Other libraries may
-    surface the prefixed form (``dc:creator``). We accept both."""
+def _xmp_author_value(meta: ExtractedMetadata) -> str | None:
+    """Extract the author string from XMP regardless of namespace form."""
     if not meta.xmp_metadata:
         return None
     for key, value in meta.xmp_metadata.items():
-        if not value:
-            continue
-        local = key.rsplit("}", 1)[-1].split(":")[-1].lower()
-        if local not in _AUTHOR_LOCAL_NAMES:
-            continue
-        if isinstance(value, (list, tuple)) and value:
-            return str(value[0]).strip() or None
-        return str(value).strip() or None
+        if xmp_local_name(key) in _AUTHOR_LOCAL_NAMES:
+            text = xmp_first_value(value)
+            if text:
+                return text
     return None
 
 
-def struct_xmp_info_author_mismatch(meta: ExtractedMetadata) -> Optional[Finding]:
+def struct_xmp_info_author_mismatch(meta: ExtractedMetadata) -> Finding | None:
     info_author = meta.author
     xmp_author = _xmp_author_value(meta)
     if not info_author or not xmp_author:
@@ -85,7 +76,7 @@ def struct_xmp_info_author_mismatch(meta: ExtractedMetadata) -> Optional[Finding
     )
 
 
-def struct_encrypted(meta: ExtractedMetadata) -> Optional[Finding]:
+def struct_encrypted(meta: ExtractedMetadata) -> Finding | None:
     if not meta.encrypted:
         return None
     return Finding(
@@ -106,7 +97,7 @@ def struct_encrypted(meta: ExtractedMetadata) -> Optional[Finding]:
     )
 
 
-RULES: list[Callable[[ExtractedMetadata], Optional[Finding]]] = [
+RULES: list[RuleFn] = [
     struct_incremental_updates,
     struct_xmp_info_author_mismatch,
     struct_encrypted,

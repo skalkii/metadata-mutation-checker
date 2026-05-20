@@ -8,9 +8,7 @@ with other findings are what matter for the final score.
 
 from __future__ import annotations
 
-from typing import Callable, Optional
-
-from app.models import ExtractedMetadata, Finding, Severity
+from app.models import ExtractedMetadata, Finding, RuleFn, Severity
 
 CATEGORY = "tool"
 
@@ -33,7 +31,7 @@ SUSPICIOUS_EDITORS: dict[str, str] = {
 }
 
 
-def _match_editor(value: Optional[str]) -> Optional[str]:
+def _match_editor(value: str | None) -> str | None:
     if not value:
         return None
     lowered = value.lower()
@@ -43,7 +41,7 @@ def _match_editor(value: Optional[str]) -> Optional[str]:
     return None
 
 
-def tool_creator_producer_mismatch(meta: ExtractedMetadata) -> Optional[Finding]:
+def tool_creator_producer_mismatch(meta: ExtractedMetadata) -> Finding | None:
     if not (meta.creator and meta.producer):
         return None
     # Compare only the first word/family. "Microsoft Word" and "Microsoft
@@ -75,7 +73,7 @@ def tool_creator_producer_mismatch(meta: ExtractedMetadata) -> Optional[Finding]
     )
 
 
-def tool_editor_in_producer(meta: ExtractedMetadata) -> Optional[Finding]:
+def tool_editor_in_producer(meta: ExtractedMetadata) -> Finding | None:
     display = _match_editor(meta.producer)
     if not display:
         return None
@@ -98,7 +96,7 @@ def tool_editor_in_producer(meta: ExtractedMetadata) -> Optional[Finding]:
     )
 
 
-def tool_editor_in_creator(meta: ExtractedMetadata) -> Optional[Finding]:
+def tool_editor_in_creator(meta: ExtractedMetadata) -> Finding | None:
     display = _match_editor(meta.creator)
     if not display:
         return None
@@ -120,7 +118,7 @@ def tool_editor_in_creator(meta: ExtractedMetadata) -> Optional[Finding]:
     )
 
 
-RULES: list[Callable[[ExtractedMetadata], Optional[Finding]]] = [
+RULES: list[RuleFn] = [
     tool_creator_producer_mismatch,
     tool_editor_in_producer,
     tool_editor_in_creator,

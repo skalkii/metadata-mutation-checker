@@ -50,5 +50,9 @@ def test_missing_all_metadata_skips_when_any_field_present():
     assert missing_rules.missing_all_metadata(m) is None
 
 
-def test_rules_export_list_is_complete():
-    assert len(missing_rules.RULES) == 3
+def test_rules_export_list_includes_every_rule():
+    assert {
+        missing_rules.missing_author,
+        missing_rules.missing_creator_and_producer,
+        missing_rules.missing_all_metadata,
+    } == set(missing_rules.RULES)

@@ -6,6 +6,9 @@ end-to-end PDF -> ExtractedMetadata transformation.
 
 from __future__ import annotations
 
+from io import BytesIO
+
+import pikepdf
 import pytest
 
 from app.extractor import (
@@ -130,10 +133,6 @@ def test_extract_falls_back_to_xmp_dates_when_info_dict_missing(make_pdf):
 def test_extract_strips_path_components_from_filename():
     """Defensive: a filename containing path separators should be reduced to
     its basename before being placed in the report."""
-    # Use the smallest valid PDF byte-skeleton: pikepdf-built blank.
-    import pikepdf
-    from io import BytesIO
-
     pdf = pikepdf.Pdf.new()
     pdf.add_blank_page(page_size=(612, 792))
     buf = BytesIO()

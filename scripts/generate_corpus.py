@@ -9,7 +9,6 @@ Run from the repo root after installing backend requirements:
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -312,7 +311,7 @@ def main() -> None:
         )
         fh.write("| File | Expected behavior |\n|---|---|\n")
         for path, description in cases:
-            size = os.path.getsize(path)
+            size = path.stat().st_size
             size_str = f"{size:,} bytes" if size < 1024 * 1024 else f"{size / 1024 / 1024:.1f} MB"
             fh.write(f"| `{path.name}` ({size_str}) | {description} |\n")
         fh.write("\n## How to test\n\n")

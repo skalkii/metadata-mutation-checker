@@ -7,19 +7,23 @@ facts; later layers interpret them.
 from __future__ import annotations
 
 import io
+import logging
 import re
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 import pikepdf
 import pypdf
 
 from app.models import ExtractedMetadata
+from app.xmp_utils import xmp_first_value, xmp_local_name
+
+logger = logging.getLogger(__name__)
 
 PDF_DATE_RE = re.compile(r"^D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?")
 
 
-def parse_pdf_date(raw: Any) -> tuple[Optional[str], Optional[str]]:
+def parse_pdf_date(raw: Any) -> tuple[str | None, str | None]:
     """Parse a PDF date string (D:YYYYMMDDHHmmSS...) into ISO 8601.
 
     Returns (iso, raw). `iso` is None when the value is missing or unparseable.
@@ -59,7 +63,7 @@ def count_eof_markers(file_bytes: bytes) -> int:
     return file_bytes.count(b"%%EOF")
 
 
-def _clean(value: Any) -> Optional[str]:
+def _clean(value: Any) -> str | None:
     """Normalize a metadata value to a non-empty stripped string or None."""
     if value is None:
         return None
@@ -67,9 +71,9 @@ def _clean(value: Any) -> Optional[str]:
     return text or None
 
 
-def _read_xmp(file_bytes: bytes) -> tuple[bool, Optional[dict[str, Any]]]:
-    """Best-effort XMP extraction via pikepdf. Failures are silent — XMP is
-    optional and parsing edge cases must not crash the report."""
+def _read_xmp(file_bytes: bytes, filename: str) -> tuple[bool, dict[str, Any] | None]:
+    """Best-effort XMP extraction via pikepdf. Failures are logged but do not
+    crash the report — XMP is optional metadata."""
     try:
         with pikepdf.open(io.BytesIO(file_bytes)) as pdf:
             if pdf.Root.get("/Metadata") is None:
@@ -77,10 +81,13 @@ def _read_xmp(file_bytes: bytes) -> tuple[bool, Optional[dict[str, Any]]]:
             try:
                 with pdf.open_metadata() as meta:
                     return True, (dict(meta) if meta else None)
-            except Exception:
-                # XMP present but unparseable — still flag presence.
+            except Exception as exc:  # noqa: BLE001 — XMP shapes vary widely
+                logger.debug(
+                    "XMP present but unparseable in %s: %s", filename, exc
+                )
                 return True, None
-    except Exception:
+    except pikepdf.PdfError as exc:
+        logger.debug("pikepdf could not open %s for XMP: %s", filename, exc)
         return False, None
 
 
@@ -90,27 +97,21 @@ _XMP_CREATED_LOCALS = {"createdate", "creationdate"}
 _XMP_MODIFIED_LOCALS = {"modifydate", "moddate", "metadatadate"}
 
 
-def _xmp_date_value(xmp: Optional[dict[str, Any]], locals_: set[str]) -> Optional[str]:
+def _xmp_date_value(xmp: dict[str, Any] | None, locals_: set[str]) -> str | None:
     if not xmp:
         return None
     for key, value in xmp.items():
-        if not value:
-            continue
-        local = key.rsplit("}", 1)[-1].split(":")[-1].lower()
-        if local not in locals_:
-            continue
-        if isinstance(value, (list, tuple)) and value:
-            return str(value[0]).strip() or None
-        return str(value).strip() or None
+        if xmp_local_name(key) in locals_:
+            text = xmp_first_value(value)
+            if text:
+                return text
     return None
 
 
-def _parse_xmp_date(raw: Any) -> tuple[Optional[str], Optional[str]]:
+def _parse_xmp_date(raw: Any) -> tuple[str | None, str | None]:
     """Parse an XMP-style ISO date (``2024-03-15T12:00:00+00:00``) into ISO.
 
     Returns (iso, raw_string) using the same contract as ``parse_pdf_date``.
-    XMP dates are already very close to ISO 8601 — we normalize, but if the
-    string is unparseable we still preserve the raw form.
     """
     if raw is None:
         return None, None
@@ -135,7 +136,7 @@ def extract_pdf_metadata(file_bytes: bytes, filename: str) -> ExtractedMetadata:
 
     reader = pypdf.PdfReader(io.BytesIO(file_bytes))
 
-    pdf_version: Optional[str] = None
+    pdf_version: str | None = None
     header = getattr(reader, "pdf_header", None)
     if header:
         pdf_version = header.replace("%PDF-", "") or None
@@ -147,20 +148,20 @@ def extract_pdf_metadata(file_bytes: bytes, filename: str) -> ExtractedMetadata:
     info: dict[str, Any] = {}
     try:
         info = reader.metadata or {}
-    except Exception:
-        info = {}
+    except pypdf.errors.PdfReadError as exc:
+        logger.warning("Could not read Info dict for %s: %s", filename, exc)
 
-    page_count: Optional[int] = None
+    page_count: int | None = None
     if not encrypted:
         try:
             page_count = len(reader.pages)
-        except Exception:
-            page_count = None
+        except pypdf.errors.PdfReadError as exc:
+            logger.warning("Page count unavailable for %s: %s", filename, exc)
 
     created_iso, created_raw = parse_pdf_date(info.get("/CreationDate"))
     modified_iso, modified_raw = parse_pdf_date(info.get("/ModDate"))
 
-    has_xmp, xmp_dict = _read_xmp(file_bytes)
+    has_xmp, xmp_dict = _read_xmp(file_bytes, filename)
 
     # If the Info dictionary did not supply parseable dates, fall back to the
     # XMP equivalents. Common output from print-to-PDF and some conversion

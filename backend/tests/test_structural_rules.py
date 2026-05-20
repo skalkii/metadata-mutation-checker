@@ -79,5 +79,9 @@ def test_encrypted_does_not_trigger_when_false():
     assert structural_rules.struct_encrypted(m) is None
 
 
-def test_rules_export_list_is_complete():
-    assert len(structural_rules.RULES) == 3
+def test_rules_export_list_includes_every_rule():
+    assert {
+        structural_rules.struct_incremental_updates,
+        structural_rules.struct_xmp_info_author_mismatch,
+        structural_rules.struct_encrypted,
+    } == set(structural_rules.RULES)

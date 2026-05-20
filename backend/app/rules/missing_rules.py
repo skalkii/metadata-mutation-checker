@@ -6,14 +6,12 @@ and its tests)."""
 
 from __future__ import annotations
 
-from typing import Callable, Optional
-
-from app.models import ExtractedMetadata, Finding, Severity
+from app.models import ExtractedMetadata, Finding, RuleFn, Severity
 
 CATEGORY = "missing"
 
 
-def missing_author(meta: ExtractedMetadata) -> Optional[Finding]:
+def missing_author(meta: ExtractedMetadata) -> Finding | None:
     if meta.author:
         return None
     return Finding(
@@ -34,7 +32,7 @@ def missing_author(meta: ExtractedMetadata) -> Optional[Finding]:
     )
 
 
-def missing_creator_and_producer(meta: ExtractedMetadata) -> Optional[Finding]:
+def missing_creator_and_producer(meta: ExtractedMetadata) -> Finding | None:
     if meta.creator or meta.producer:
         return None
     return Finding(
@@ -56,7 +54,7 @@ def missing_creator_and_producer(meta: ExtractedMetadata) -> Optional[Finding]:
     )
 
 
-def missing_all_metadata(meta: ExtractedMetadata) -> Optional[Finding]:
+def missing_all_metadata(meta: ExtractedMetadata) -> Finding | None:
     populated = [
         meta.author, meta.creator, meta.producer, meta.title,
         meta.subject, meta.keywords,
@@ -84,7 +82,7 @@ def missing_all_metadata(meta: ExtractedMetadata) -> Optional[Finding]:
     )
 
 
-RULES: list[Callable[[ExtractedMetadata], Optional[Finding]]] = [
+RULES: list[RuleFn] = [
     missing_author,
     missing_creator_and_producer,
     missing_all_metadata,

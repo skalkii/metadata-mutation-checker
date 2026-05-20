@@ -1,26 +1,7 @@
+import { formatBytes, formatValue } from "../lib/format";
 import type { ExtractedMetadata } from "../types";
 
 type Row = { label: string; value: string };
-
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") {
-    try {
-      return JSON.stringify(value);
-    } catch {
-      return "—";
-    }
-  }
-  const str = String(value).trim();
-  return str === "" ? "—" : str;
-}
-
-function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(2)} MB`;
-}
 
 function buildRows(meta: ExtractedMetadata): Row[] {
   return [

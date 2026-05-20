@@ -11,7 +11,7 @@ import { RiskBadge } from "./RiskBadge";
 
 interface Props {
   report: MetadataReport;
-  file: File | null;
+  file: File;
   onReset: () => void;
 }
 
@@ -89,7 +89,7 @@ export function Report({ report, file, onReset }: Props) {
           Analyze another file
         </button>
         <div className="flex flex-col-reverse sm:flex-row sm:items-end gap-3">
-          {file && <PdfDownloadButton file={file} report={report} mode={mode} />}
+          <PdfDownloadButton file={file} report={report} mode={mode} />
           <DownloadButton report={report} />
         </div>
       </div>

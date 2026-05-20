@@ -71,5 +71,9 @@ def test_explanations_are_hedged():
         assert banned not in text
 
 
-def test_rules_export_list_is_complete():
-    assert len(tool_rules.RULES) == 3
+def test_rules_export_list_includes_every_rule():
+    assert {
+        tool_rules.tool_creator_producer_mismatch,
+        tool_rules.tool_editor_in_producer,
+        tool_rules.tool_editor_in_creator,
+    } == set(tool_rules.RULES)
