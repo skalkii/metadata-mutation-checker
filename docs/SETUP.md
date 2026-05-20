@@ -51,6 +51,14 @@ source .venv/bin/activate
 pytest          # 119 tests, ~9s
 ```
 
+Frontend type check + production build:
+
+```bash
+cd frontend
+npx tsc --noEmit
+npm run build
+```
+
 ## Test corpus
 
 Two ready-to-use corpora live in `samples/`:

@@ -22,6 +22,7 @@ flowchart LR
         JDL[DownloadButton<br/>JSON]
         PDL[PdfDownloadButton]
         API[api.ts<br/>analyzeFile · compareFiles · downloadPdfReport]
+        LIB[lib/<br/>format · severityStyles · download]
     end
 
     subgraph BE [Backend · FastAPI]
@@ -32,6 +33,7 @@ flowchart LR
         C[/POST /compare<br/>JSON/]
 
         EX[extractor.py]
+        XU[xmp_utils.py]
         RE[rules/engine.py]
         SC[scoring.py]
         RP[reporting.py]
@@ -49,6 +51,10 @@ flowchart LR
     PDL --> API
     MT --> RV
     MT --> PDL
+    RV -.uses.-> LIB
+    CRV -.uses.-> LIB
+    UZ -.uses.-> LIB
+    CZ -.uses.-> LIB
     API -->|HTTP| A
     API -->|HTTP| P
     API -->|HTTP| C
@@ -57,6 +63,8 @@ flowchart LR
     P --> EX
     C --> EX
 
+    EX -.uses.-> XU
+    RE -.uses.-> XU
     EX --> RE
     RE --> SC
     SC --> RP
@@ -196,15 +204,31 @@ flowchart TD
 
 ## Module ownership
 
+### Backend
+
 | Layer | Module | Knows about |
 |---|---|---|
-| HTTP | `main.py` | endpoints, CORS, upload validation |
-| Extract | `extractor.py` | pypdf, pikepdf, XMP, date parsing |
-| Rules | `rules/*.py` | only `ExtractedMetadata` and `Finding` |
-| Engine | `rules/engine.py` | rule callables, defensive try/except |
+| HTTP | `main.py` | endpoints, CORS, upload validation, filename sanitization |
+| Contract | `models.py` | `Severity`, `RiskLevel`, `Category` Literal, `Finding`, `RuleFn`, `ExtractedMetadata`, `MetadataReport` |
+| Extract | `extractor.py` | pypdf, pikepdf, PDF date parsing, narrow exception handling |
+| Shared | `xmp_utils.py` | XMP key-namespace stripping + value coercion |
+| Rules | `rules/*.py` | only `ExtractedMetadata` and `Finding` (+ `xmp_utils` for structural) |
+| Engine | `rules/engine.py` | rule callables, defensive try/except, log breadcrumbs |
 | Score | `scoring.py` | severities, weights, decay, bonuses |
 | Report text | `reporting.py` | level → string templates |
-| PDF | `pdf_report.py` | reportlab, escaped Paragraphs |
-| Diff | `compare.py` | two reports → structured delta |
+| PDF render | `pdf_report.py` | reportlab, `_para` (escaped) vs `_markup` (template-only) |
+| Diff | `compare.py` | two reports → `FieldDiff` / `FindingsDiff` / score delta |
 
-Each layer depends only on the contract above it. Adding a new rule = appending a callable to a `RULES` list. No engine edit, no scoring edit, no UI edit.
+### Frontend
+
+| Layer | Module | Knows about |
+|---|---|---|
+| Network | `api.ts` | `VITE_API_BASE`, `analyzeFile`, `downloadPdfReport`, `compareFiles`, `AnalyzeError` |
+| Contract | `types.ts` | mirror of backend models — `Finding`, `MetadataReport`, `CompareReport`, `ExplanationMode` |
+| Shared | `lib/format.ts` | `formatBytes`, `formatValue` |
+| Shared | `lib/severityStyles.ts` | severity → Tailwind class maps + sort order |
+| Shared | `lib/download.ts` | `triggerDownload(blob, filename)` — object-URL leak-proof |
+| Container | `App.tsx` | mode tabs, analyze/compare state machines, home reset |
+| Presentation | `components/*.tsx` | props in, JSX out — no business logic |
+
+Each layer depends only on the contract above it. Adding a new rule = appending a callable to a `RULES` list. Adding a new metadata field = one edit in `models.py` + one row in the frontend table. Adding a new severity colour = one edit in `lib/severityStyles.ts`.

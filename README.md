@@ -31,8 +31,17 @@ patterns that may indicate post-creation modification. Findings are framed as
 ## Stack
 
 - **Backend** — Python 3.12, FastAPI, pypdf, pikepdf, reportlab, Pydantic v2
-- **Frontend** — React 18, Vite, TypeScript, Tailwind
+- **Frontend** — React 18, Vite, TypeScript, Tailwind, shared `src/lib/` utilities
 - **Tests** — pytest (119 tests, ~9s)
+
+## Endpoints
+
+| Method | Path | Returns |
+|---|---|---|
+| `GET` | `/health` | `{"status":"ok"}` |
+| `POST` | `/analyze` | `MetadataReport` JSON |
+| `POST` | `/analyze.pdf?mode=technical\|simple` | Styled PDF report |
+| `POST` | `/compare` | `CompareReport` JSON (two-file diff) |
 
 ## Repo
 

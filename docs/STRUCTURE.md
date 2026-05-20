@@ -18,19 +18,25 @@ metadatareport/
 │   │
 │   ├── app/                           production code
 │   │   ├── __init__.py
-│   │   ├── main.py                    HTTP boundary — FastAPI app, CORS, 3 endpoints
+│   │   ├── main.py                    HTTP boundary — FastAPI app, CORS,
+│   │   │                                 4 endpoints, filename sanitizer
 │   │   ├── models.py                  Pydantic contract — Severity, RiskLevel,
-│   │   │                                 Finding, ExtractedMetadata, MetadataReport
+│   │   │                                 Category Literal, Finding, RuleFn,
+│   │   │                                 ExtractedMetadata, MetadataReport
 │   │   ├── extractor.py               PDF bytes → ExtractedMetadata
 │   │   │                                 (pypdf + pikepdf, XMP date fallback,
 │   │   │                                 %%EOF incremental-update detection,
-│   │   │                                 path-component stripping on filename)
+│   │   │                                 path-component stripping on filename,
+│   │   │                                 narrow exceptions + logger breadcrumbs)
+│   │   ├── xmp_utils.py               xmp_local_name + xmp_first_value —
+│   │   │                                 shared XMP key/value helpers
 │   │   ├── scoring.py                 list[Finding] → (score, RiskLevel)
 │   │   │                                 (severity weights + decay schedule +
 │   │   │                                 compound bonus, clamped 0–100)
 │   │   ├── reporting.py               (RiskLevel, findings) → summary / action text
 │   │   ├── pdf_report.py              MetadataReport → bytes (reportlab)
-│   │   │                                 HTML-escapes all user-controlled strings
+│   │   │                                 _para() HTML-escapes user strings;
+│   │   │                                 _markup() reserved for templates
 │   │   ├── compare.py                 (report_a, report_b) → CompareReport
 │   │   │                                 (FieldDiff, FindingsDiff, score_delta)
 │   │   │
@@ -48,7 +54,8 @@ metadatareport/
 │   │                                            ALL_METADATA)
 │   │
 │   └── tests/                         119 tests, ~9s
-│       ├── conftest.py                make_pdf + make_pdf_with_incremental fixtures
+│       ├── conftest.py                make_pdf, make_pdf_with_incremental,
+│       │                                make_meta, http_client fixtures
 │       ├── test_models.py             Pydantic contract round-trip + bounds
 │       ├── test_extractor.py          parse_pdf_date, XMP fallback, basename strip
 │       ├── test_date_rules.py         per-rule triggers + jargon-free simple text
@@ -84,6 +91,14 @@ metadatareport/
 │       ├── types.ts                   mirror of backend/app/models.py
 │       ├── vite-env.d.ts
 │       ├── index.css                  Google Fonts + Tailwind directives
+│       │
+│       ├── lib/                       shared utilities (no React imports)
+│       │   ├── format.ts              formatBytes + formatValue (em-dash, JSON
+│       │   │                             fallback, KB/MB rollover)
+│       │   ├── severityStyles.ts      SEVERITY_ORDER + SEVERITY_STYLE +
+│       │   │                             SEVERITY_BORDER — one source of truth
+│       │   └── download.ts            triggerDownload(blob, filename) —
+│       │                                 createObjectURL + revoke in try/finally
 │       │
 │       └── components/
 │           ├── Header.tsx             sticky header — click to reset
